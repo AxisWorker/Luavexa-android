@@ -216,7 +216,7 @@ impl SelfTest {
                     .collect();
                 self.pj.ok &= exact && others.is_empty();
                 self.pj.notes.push(format!(
-                    "edited in rustudio (a line added, LF from the editor): file now exactly the edit in CRLF: {exact}{}; other files touched: {}",
+                    "edited in Luavexa (a line added, LF from the editor): file now exactly the edit in CRLF: {exact}{}; other files touched: {}",
                     if exact { String::new() } else { format!(" (file: {got:?})") },
                     if others.is_empty() { "none".to_string() } else { format!("{others:?}") }
                 ));

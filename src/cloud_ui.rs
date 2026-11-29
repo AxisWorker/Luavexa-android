@@ -302,7 +302,7 @@ fn disconnect_reason(error: &str) -> String {
     let text = match code {
         Some(0x102) => "unsupported version",
         Some(0x103) => "protocol mismatch",
-        Some(0x104) => "the server could not read an edit rustudio sent (Error while receiving data)",
+        Some(0x104) => "the server could not read an edit Luavexa sent (Error while receiving data)",
         Some(0x105) => "Error while streaming data",
         Some(0x106) => "Error while sending data",
         Some(0x109) => "Error processing ticket",

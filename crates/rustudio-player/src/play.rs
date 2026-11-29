@@ -2264,9 +2264,9 @@ impl Game {
                 // three ways at once; say which one it is.
                 if meshes == 0 && rustudio_core::default_scripts::studio_dir().is_none() {
                     self.warn(concat!(
-                        "Studio's content isn't installed yet, so this character is rustudio's stand-in: ",
+                        "Studio's content isn't installed yet, so this character is Luavexa's stand-in: ",
                         "no face, no animations, and no camera or movement scripts follow it. ",
-                        "The download that starts with rustudio ends with a \"Studio content … installed\" line above ",
+                        "The download that starts with Luavexa ends with a \"Studio content … installed\" line above ",
                         "(or says what failed); stop and press Play again after it.",
                     ));
                 }

@@ -236,5 +236,5 @@ pub fn unimplemented_call(lua: &Lua, this: Ref, class: &str, name: &str) -> mlua
         });
     }
     crate::telemetry::gap(lua, "call-unimplemented", class, name);
-    Err(rt_err(format!("{name} is not implemented in rustudio yet")))
+    Err(rt_err(format!("{name} is not implemented in Luavexa yet")))
 }

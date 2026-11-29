@@ -100,7 +100,7 @@ pub const OPTS: &[Opt] = &[
         key: "update_check",
         cat: "Updates",
         label: "Check for updates on start",
-        desc: "Looks for a newer rustudio release on GitHub when rustudio starts. Takes effect at the next start.",
+        desc: "Looks for a newer Luavexa release on GitHub when Luavexa starts. Takes effect at the next start.",
         env: "RUSTUDIO_NO_UPDATE_CHECK",
         kind: OptKind::Bool,
     },
