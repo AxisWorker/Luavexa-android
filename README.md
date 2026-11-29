@@ -1,104 +1,122 @@
-<div align="center">
-  <img src="assets/branding/luavexa-hero.webp" alt="Luavexa Android — coding, creativity and AI-assisted development" width="100%" />
+<p align="center">
+  <img src="assets/branding/luavexa-hero.webp" alt="Luavexa Android" width="960" />
+</p>
 
-  <h1>Luavexa Android</h1>
-  <p><strong>Build worlds. Write Luau. Bring your ideas to life — anywhere.</strong></p>
-  <p>Native Roblox-compatible editing on Android, with an AI-first development experience in progress.</p>
+# Luavexa Android
 
-  <p>
-    <img src="https://img.shields.io/badge/STATUS-EARLY%20DEVELOPMENT-9059FF?style=for-the-badge" alt="Early development" />
-    <img src="https://img.shields.io/badge/PLATFORM-ANDROID-00C8DF?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
-    <img src="https://img.shields.io/badge/BUILT%20WITH-RUST-5B64CF?style=for-the-badge&logo=rust&logoColor=white" alt="Rust" />
-    <img src="https://img.shields.io/badge/LICENSE-MIT%20OR%20APACHE--2.0-18223B?style=for-the-badge" alt="License" />
-  </p>
+Edit Roblox places, write Luau and test your work on Android.
 
-  [**Explore features**](#-the-editor) · [**AI roadmap**](#-the-luavexa-vision) · [**Android build**](#-build-on-android) · [**Português**](README.pt-BR.md)
-</div>
+[Leia em português](README.pt-BR.md) · [Download test builds](https://github.com/AxisWorker/Luavexa-android/actions/workflows/android.yml) · [Android guide](docs/ANDROID.md)
 
----
+Luavexa is an independent, Android-first editor built with Rust, egui, wgpu and Luau. It builds on [rustudio](https://github.com/rippelz/rustudio) and [TouseefX's Android port](https://github.com/TouseefX/rustudio-android), with the Aurora interface and work focused on mobile performance, stability and touch usability.
 
-## ✨ Make something extraordinary
+The project is in early development. Roblox file support and the local runtime are available, with compatibility gaps that vary by experience. The current priority is making editing and Play reliable on Android. An integrated AI assistant is part of the roadmap.
 
-**Luavexa** is an independent, Android-focused project built on top of the open-source [rustudio](https://github.com/rippelz/rustudio) editor and the [rustudio Android fork](https://github.com/TouseefX/rustudio-android).
+## What you can work on
 
-Our goal is a **mobile development environment where an AI assistant can understand your place, consult trusted Roblox/Luau documentation, and eventually make reviewable changes through MCP tools**. You should be able to design, script, inspect, and test a project without having to switch to a desktop.
+| Area | Available in the codebase |
+| --- | --- |
+| Scene editing | Explorer, Properties, object transforms, terrain, models and assets |
+| Luau | Script editor, command bar and embedded Luau runtime |
+| Local testing | Play and Run sessions with client/server simulation, physics, input and game interfaces |
+| Files and projects | Roblox places and models in `.rbxl`, `.rbxlx`, `.rbxm` and `.rbxmx` formats, plus Rojo-style projects |
+| Diagnostics | Output, profiling and optional GPU pass timing on supported hardware |
+| External tools | An inherited MCP server for inspecting places, editing objects and scripts, and controlling tests |
 
-> [!IMPORTANT]
-> **Development status:** The underlying editor and its MCP server come from upstream. Luavexa's dedicated AI chat, skill routing, reference retrieval, and agent actions are **planned/in prototyping**, not finished features of the APK in this repository. No production AI integration is being claimed here.
+These tools operate through Luavexa's own runtime. Some Roblox APIs and game behaviors remain incomplete. Check the [engine compatibility notes](docs/ENGINE-GAPS.md) when a place behaves differently from Roblox Studio.
 
-## 🛠️ The editor
+## Install an Android test build
 
-The fork currently inherits these capabilities from its upstream codebase. Some games and APIs are not yet fully compatible; see [engine gaps](docs/ENGINE-GAPS.md).
+The app manifest requires Android 8.0 or newer. ARM64 is the primary phone target. Graphics compatibility and performance depend on the device and driver.
 
-| Workspace | What you can work with |
-| :-- | :-- |
-| 🧱 **World editor** | Explorer, Properties, transforms, terrain, models and assets |
-| 💻 **Luau scripts** | Script tabs and the native Luau runtime |
-| 🎮 **Play mode** | Client/server test sessions, input, physics and GUIs |
-| 📁 **Projects** | `.rbxl`, `.rbxlx`, `.rbxm`, `.rbxmx` and Rojo-style folders |
-| 🔌 **Tooling** | Studio plugins, file synchronization, profiler and output |
-| 🧩 **MCP foundation** | The upstream server exposes project inspection, editing and test tools |
+1. Open the [Luavexa Android workflow](https://github.com/AxisWorker/Luavexa-android/actions/workflows/android.yml).
+2. Choose a successful run and check its branch and commit. Use a `main` build for merged code, or a specific PR build to test that change.
+3. Download the `luavexa-arm64-release.apk` artifact. GitHub may require you to sign in to download it.
+4. Extract the artifact archive and install the APK on your device.
 
-<div align="center">
-  <img src="docs/images/editor.png" alt="Editor screenshot from the upstream rustudio project" width="86%" />
-  <br />
-  <sub>Editor screenshot from the upstream project. Luavexa's branded UI and AI panel are in development.</sub>
-</div>
+Use the Release profile for performance testing. A successful build confirms compilation and packaging. Device testing establishes how that build runs.
 
-## 🧠 The Luavexa vision
+### First launch and Play
 
-<div align="center">
-  <strong>Understand → Plan → Edit → Test → Review</strong>
-</div>
+The editor downloads Roblox Studio content from Roblox's CDN when it needs the built-in player scripts, character content, fonts, textures and sounds. Keep the app open with an internet connection and check Output for progress or errors.
 
-| Component | What it will do | Status |
-| :-- | :-- | :-- |
-| **MCP bridge** | Connect the assistant to the existing editor tools | 🟠 Read-only integration prototype |
-| **Specialized skills** | Luau, mobile UI, gameplay, debugging, security and VFX workflows | 🟠 Prototype |
-| **Reference library** | Retrieve relevant, current documentation instead of guessing APIs | 🔵 Planned |
-| **Agent chat** | Turn natural-language requests into safe, explainable operations | 🔵 Planned |
-| **Project-aware context** | Read only the relevant scripts and objects, with project-specific notes | 🔵 Planned |
-| **Review & rollback** | Preview writes, require approval and make it easy to undo | 🔵 Planned |
+Before that content is ready, Play can show a placeholder character without the expected camera, movement or animations. Wait for the content installation message, then stop and start Play again. The [Android guide](docs/ANDROID.md) covers setup and troubleshooting.
 
-### A future workflow
+### Updates and existing projects
 
-> “Build a mobile-friendly stamina HUD, create the supporting Luau scripts and check the Output for errors.”
+The app uses package ID `dev.luavexa.studio`. Older Rustudio APKs used `dev.rustudio.studio`, so the two apps have separate private data. Export or back up projects before changing installations. Check that the new app can open your files before removing the old one.
 
-The intended flow is to select relevant skills, inspect the open place through MCP, propose an implementation, request approval for changes, and verify the result. **This is a design target, not a feature available today.**
+If Android rejects an update, check whether the APK uses a different signing key. The workflow can use a configured signing key or xbuild's built-in debug key. Uninstalling an app can remove its private data. Read the [migration guide](docs/LUAVEXA-0.1.1-DIAGNOSTICS.md) before proceeding.
 
-## 📱 Build on Android
+## Current development
 
-The Android application uses the native Rust workspace and `xbuild`. See the upstream [Android build guide](docs/ANDROID.md) for prerequisites, Android SDK/NDK, graphics drivers and device troubleshooting.
+Work is concentrated on rendering cost, frame pacing, file import and Play stability.
 
-```bash
-# From a checkout of this repository, with the Android toolchain configured:
+- Texture and Decal rendering is being optimized for Low shading detail. GPU-specific paths need validation on each device and backend.
+- Android Play setup and shutdown need testing across repeated sessions, including audio playback and device changes.
+- The Aurora interface is being adapted for touch input and small screens.
+
+Follow the [open pull requests](https://github.com/AxisWorker/Luavexa-android/pulls) for candidates under review and their test evidence. A fix in a PR becomes part of the default build after it is merged.
+
+### MCP and the AI roadmap
+
+The editor already includes an MCP server inherited from upstream. Its permissions cover reading, editing, Play, opening and saving places, and live Team Create writes. Review those permissions before connecting an external client.
+
+The planned Luavexa assistant would use that foundation to inspect a project, consult Roblox and Luau references, propose changes and verify results. In-app model chat, skill routing and reference retrieval are still planned or experimental. Their presence in the roadmap does not establish availability in an APK.
+
+## Build from source
+
+Clone the repository and enter the workspace.
+
+```sh
+git clone https://github.com/AxisWorker/Luavexa-android.git
+cd Luavexa-android
+```
+
+For Android, follow the [SDK, native tools and pinned xbuild setup](docs/ANDROID.md). With those prerequisites installed, build an ARM64 Release APK.
+
+```sh
 x build -p rustudio-android --platform android --arch arm64 --format apk --release
 ```
 
-The existing [Android GitHub Actions workflow](.github/workflows/android.yml) also builds APK artifacts when enabled. Look under **Actions → Luavexa Android → Artifacts** after a successful run. The default Alpha artifact is `luavexa-arm64-release.apk`. **Do not treat an untested build as a production release.**
+The local APK is written to `target/x/release/android/rustudio-android.apk`. Internal crate and binary names retain `rustudio` for compatibility with the existing build system. Desktop dependencies, the editor test harness and benchmark commands are documented in the [development guide](docs/DEVELOPING.md).
 
-> [!CAUTION]
-> **Aurora 0.1.1 candidate:** the Android package ID is `dev.luavexa.studio`, separate from the older `dev.rustudio.studio`. The new installation does **not** automatically migrate previous app data, project files, settings or sessions. Export/back up projects and keep the old app until they are verified. Never share Roblox session cookies, MCP bearer tokens, or AI API keys. See the [debug and migration guide](docs/LUAVEXA-0.1.1-DIAGNOSTICS.md).
+### Checks for contributors
 
-## 🎨 Brand identity
+Run the checks supported by your environment and report their actual results.
 
-The new Luavexa emblem and artwork are located in [`assets/branding/`](assets/branding/); the Android icon is in [`assets/icons/luavexa-512.png`](assets/icons/luavexa-512.png). Explore the [brand guide](docs/BRAND_GUIDE.md) for color tokens, asset usage and credits.
+```sh
+cargo fmt --all -- --check
+cargo check --workspace --all-targets --locked
+cargo clippy --workspace --all-targets --locked
+cargo test --workspace --locked
+```
 
-## 🧭 Development principles
+Inspect the [CI workflow](.github/workflows/ci.yml) for platform coverage. Android builds use the separate [APK workflow](.github/workflows/android.yml). Rendering, touch input, audio and Android lifecycle changes also need testing on a device.
 
-1. **Mobile-first:** touch-friendly UX and reasonable memory and performance targets.
-2. **Grounded AI:** use documented APIs and acknowledge editor/engine limitations.
-3. **User control:** show diffs and ask before writes, publishing or live Team Create edits.
-4. **Respect the project:** preserve source licenses, honor creators, and never expose account credentials.
+## Report a problem or contribute
 
-## 🤝 Credits and licensing
+Include the build commit or PR, device model, Android version, GPU, graphics backend and steps to reproduce the issue. For rendering problems, include the quality settings and a repeatable camera view. Logs and screenshots help explain what happened.
 
-Luavexa is based on [rustudio by rippelz and contributors](https://github.com/rippelz/rustudio) and [TouseefX's Android fork](https://github.com/TouseefX/rustudio-android). We appreciate the tremendous work behind the editor, its engine, and Android support.
+Remove account credentials and private project content from anything you share. Roblox session cookies, MCP bearer tokens and API keys must stay private.
 
-The code retains the repository's dual **[MIT](LICENSE-MIT) / [Apache-2.0](LICENSE-APACHE)** licensing, subject to third-party components' own licenses. New Luavexa artwork was prepared for this fork; see [brand guide](docs/BRAND_GUIDE.md).
+Read the [contributor engineering instructions](AGENTS.md) before editing. Useful contributions include reproducible compatibility reports, Android device testing, renderer fixes and touch usability improvements.
 
-Luavexa is an **independent community project**, not affiliated with or endorsed by Roblox Corporation. Roblox and Roblox Studio are trademarks of Roblox Corporation.
+## Technical references
 
-<div align="center">
-  <sub>Made for creators who don't want their ideas limited by a screen size.</sub>
-</div>
+| Guide | Contents |
+| --- | --- |
+| [Android](docs/ANDROID.md) | Building, device behavior, graphics and troubleshooting |
+| [Development](docs/DEVELOPING.md) | Workspace, command-line tools and verification |
+| [Engine gaps](docs/ENGINE-GAPS.md) | Measured compatibility gaps and implementation notes |
+| [Profiling](docs/PROFILING.md) | Captures and performance investigation |
+| [Account access](docs/AUTH.md) | How account sessions are handled |
+| [Aurora diagnostics](docs/LUAVEXA-0.1.1-DIAGNOSTICS.md) | App identity, logs and migration |
+
+## Credits and license
+
+Luavexa builds on the editor and engine developed by [rippelz and rustudio contributors](https://github.com/rippelz/rustudio), and the Android port by [TouseefX and contributors](https://github.com/TouseefX/rustudio-android).
+
+The code is available under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Third-party components retain their own licenses. See [credits and third-party notices](CREDITS.md), and the [Luavexa brand guide](docs/BRAND_GUIDE.md) for the existing artwork.
+
+Luavexa is an independent community project. Roblox and Roblox Studio are trademarks of Roblox Corporation, which does not sponsor or endorse this project.
