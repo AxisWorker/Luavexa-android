@@ -500,7 +500,7 @@ fn import_window(ctx: &egui::Context, m: &mut PluginManager) {
     }
     let mut open = true;
     egui::Window::new("Import Plugins from Studio").open(&mut open).collapsible(false).default_width(460.0).show(ctx, |ui| {
-        ui.label("Copies the local and installed plugins (and their settings) of a Roblox Studio install into rustudio. Studio's files are only read.");
+        ui.label("Copies the local and installed plugins (and their settings) of a Roblox Studio install into Luavexa. Studio's files are only read.");
         ui.separator();
         let found = super::import::detect();
         if found.is_empty() {
