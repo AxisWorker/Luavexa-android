@@ -23,7 +23,7 @@ impl Drop for OutputDevice {
         // CPAL's AAudio pause requests a pause and waits for the Pausing state
         // to change. Keep the stream and callback-owned mixer alive meanwhile.
         if let Err(error) = self.stream.pause() {
-            log::warn!("audio output pause before close failed: {error}");
+            eprintln!("audio output pause before close failed: {error}");
         }
         // Legacy AAudio can deliver a trailing callback around shutdown.
         // Oboe also allows a settling interval before closing a stopped stream.
@@ -117,7 +117,7 @@ where
         move |data: &mut [T], _| {
             fill_samples(&mut source, data);
         },
-        |error| log::warn!("audio stream error: {error}"),
+        |error| eprintln!("audio stream error: {error}"),
         None,
     )
 }
