@@ -1017,17 +1017,15 @@ impl Editor {
     /// Aurora Home: solid panels instead of costly GPU blur effects.
     fn start_aurora_hero(&mut self, ui: &mut egui::Ui, todo: &mut Vec<Do>) {
         let compact = ui.available_width() < 550.0;
-        let reveal = if self.start.reduced_motion {
-            1.0
-        } else {
-            ui.ctx().animate_bool_with_time(ui.id().with("aurora_hero"), true, 0.24)
-        };
+        let reveal = crate::ui_motion::reveal(ui.ctx(), ui.id().with("aurora_hero"), egui::Id::new(self.start.gen), 0.36);
         egui::Frame::new()
             .fill(theme::PANEL_DARK)
             .stroke(Stroke::new(1.0, theme::ACCENT.gamma_multiply(0.4 + reveal * 0.35)))
             .corner_radius(CornerRadius::same(12))
             .inner_margin(egui::Margin::symmetric(18, 18))
             .show(ui, |ui| {
+                ui.multiply_opacity(0.5 + 0.5 * reveal);
+                ui.add_space(20.0 * (1.0 - reveal));
                 ui.label(RichText::new("LUAVEXA  /  AURORA FOUNDATION").size(11.0).strong().color(theme::SELECT));
                 ui.add_space(5.0);
                 ui.label(RichText::new("Build beyond limits.").size(if compact { 23.0 } else { 29.0 }).strong().color(theme::TEXT));
@@ -1327,7 +1325,8 @@ impl Editor {
         } else {
             ui.ctx().animate_bool_with_time(resp.id.with("aurora_template_hover"), hov, 0.16)
         };
-        paint_card(ui, r, hover, title, &sub, |p, tr| match e {
+        let press = crate::ui_motion::toggle(ui.ctx(), resp.id.with("press"), resp.is_pointer_button_down_on() && !dragging, 0.12);
+        paint_card(ui, resp.id, r, hover, press, title, &sub, |p, tr| match e {
             Entry::Roblox(t) => icon_thumb(p, tr, thumb, &t.name),
             Entry::Custom(c) => custom_thumb(p, tr, thumb, c.thumb.is_none() && c.preview.is_some(), &c.name),
         });
@@ -1754,23 +1753,27 @@ fn card(ui: &mut egui::Ui, reduced_motion: bool, title: &str, sub: &str, thumb: 
     } else {
         ui.ctx().animate_bool_with_time(resp.id.with("aurora_card_hover"), resp.hovered(), 0.16)
     };
-    paint_card(ui, r, hover, title, sub, thumb);
+    let press = crate::ui_motion::toggle(ui.ctx(), resp.id.with("press"), resp.is_pointer_button_down_on(), 0.12);
+    paint_card(ui, resp.id, r, hover, press, title, sub, thumb);
     resp
 }
 
-fn paint_card(ui: &egui::Ui, r: Rect, hover: f32, title: &str, sub: &str, thumb: impl FnOnce(&egui::Painter, Rect)) {
-    let p = ui.painter().with_clip_rect(r);
+fn paint_card(ui: &egui::Ui, id: egui::Id, r: Rect, hover: f32, press: f32, title: &str, sub: &str, thumb: impl FnOnce(&egui::Painter, Rect)) {
+    let reveal = crate::ui_motion::reveal(ui.ctx(), id.with("entrance"), id, 0.34);
+    let mut p = ui.painter().with_clip_rect(r);
+    p.multiply_opacity(0.5 + 0.5 * reveal);
+    let r = r.shrink(12.0 * (1.0 - reveal) + 4.0 * press);
     p.rect_filled(r, CornerRadius::same(10), if hover > 0.5 { theme::ACTIVE_TAB } else { theme::PANEL_DARK });
-    let tr = Rect::from_min_size(r.min, Vec2::new(CARD_W, THUMB_H));
-    thumb(&p.with_clip_rect(tr), tr);
+    let tr = Rect::from_min_size(r.min, Vec2::new(r.width(), THUMB_H * r.height() / CARD_H));
+    thumb(&p.with_clip_rect(tr), tr.expand(12.0 * hover));
     if hover > 0.0 {
         p.rect_stroke(r, CornerRadius::same(10), Stroke::new(1.0 + hover * 0.6, theme::SELECT.gamma_multiply(hover)), egui::StrokeKind::Inside);
     }
     let font = egui::FontId::proportional(13.5);
-    let title = elide(&p, title, &font, CARD_W - 20.0);
+    let title = elide(&p, title, &font, r.width() - 20.0);
     p.text(Pos2::new(r.min.x + 10.0, tr.max.y + 16.0), egui::Align2::LEFT_CENTER, title, font, theme::TEXT);
     let small = egui::FontId::proportional(11.5);
-    let sub = elide(&p, sub, &small, CARD_W - 20.0);
+    let sub = elide(&p, sub, &small, r.width() - 20.0);
     p.text(Pos2::new(r.min.x + 10.0, tr.max.y + 35.0), egui::Align2::LEFT_CENTER, sub, small, theme::TEXT_DIM);
     if hover > 0.5 {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
