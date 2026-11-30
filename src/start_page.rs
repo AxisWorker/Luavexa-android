@@ -1025,6 +1025,7 @@ impl Editor {
             .inner_margin(egui::Margin::symmetric(18, 18))
             .show(ui, |ui| {
                 ui.multiply_opacity(0.5 + 0.5 * reveal);
+                ui.add_space(20.0 * (1.0 - reveal));
                 ui.label(RichText::new("LUAVEXA  /  AURORA FOUNDATION").size(11.0).strong().color(theme::SELECT));
                 ui.add_space(5.0);
                 ui.label(RichText::new("Build beyond limits.").size(if compact { 23.0 } else { 29.0 }).strong().color(theme::TEXT));
@@ -1761,10 +1762,10 @@ fn paint_card(ui: &egui::Ui, id: egui::Id, r: Rect, hover: f32, press: f32, titl
     let reveal = crate::ui_motion::reveal(ui.ctx(), id.with("entrance"), id, 0.34);
     let mut p = ui.painter().with_clip_rect(r);
     p.multiply_opacity(0.5 + 0.5 * reveal);
-    let r = r.shrink(6.0 * (1.0 - reveal) + 4.0 * press);
+    let r = r.shrink(12.0 * (1.0 - reveal) + 4.0 * press);
     p.rect_filled(r, CornerRadius::same(10), if hover > 0.5 { theme::ACTIVE_TAB } else { theme::PANEL_DARK });
     let tr = Rect::from_min_size(r.min, Vec2::new(r.width(), THUMB_H * r.height() / CARD_H));
-    thumb(&p.with_clip_rect(tr), tr.expand(5.0 * hover));
+    thumb(&p.with_clip_rect(tr), tr.expand(12.0 * hover));
     if hover > 0.0 {
         p.rect_stroke(r, CornerRadius::same(10), Stroke::new(1.0 + hover * 0.6, theme::SELECT.gamma_multiply(hover)), egui::StrokeKind::Inside);
     }

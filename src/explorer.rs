@@ -23,6 +23,79 @@ const AUTO_EXPAND_S: f32 = 0.6;
 /// Dragging within this many points of the list's top or bottom scrolls it.
 const AUTO_SCROLL_EDGE: f32 = 24.0;
 
+type TreeRow = (Ref, usize);
+
+struct TreeLayout {
+    rows: std::rc::Rc<Vec<TreeRow>>,
+    from: Vec<f32>,
+    to: Vec<f32>,
+    started: f64,
+    animated: bool,
+}
+
+impl TreeLayout {
+    fn stationary(rows: std::rc::Rc<Vec<TreeRow>>) -> Self {
+        let positions: Vec<f32> = (0..=rows.len()).map(|i| i as f32 * ROW_H).collect();
+        Self { rows, from: positions.clone(), to: positions, started: 0.0, animated: false }
+    }
+
+    fn between(previous: &Self, progress: f32, target: &[TreeRow], now: f64) -> Option<Self> {
+        let old: HashSet<Ref> = previous.rows.iter().map(|row| row.0).collect();
+        let new: HashSet<Ref> = target.iter().map(|row| row.0).collect();
+        let (mut a, mut b) = (0, 0);
+        let mut rows = Vec::new();
+        let (mut from, mut to) = (vec![0.0], vec![0.0]);
+        while a < previous.rows.len() || b < target.len() {
+            let (row, height, destination) = if a < previous.rows.len() && b < target.len() && previous.rows[a].0 == target[b].0 {
+                let row = target[b];
+                let height = previous.top(a + 1, progress) - previous.top(a, progress);
+                a += 1;
+                b += 1;
+                (row, height, ROW_H)
+            } else if a < previous.rows.len() && !new.contains(&previous.rows[a].0) {
+                let row = previous.rows[a];
+                let height = previous.top(a + 1, progress) - previous.top(a, progress);
+                a += 1;
+                (row, height, 0.0)
+            } else if b < target.len() && !old.contains(&target[b].0) {
+                let row = target[b];
+                b += 1;
+                (row, 0.0, ROW_H)
+            } else {
+                // A reorder is not an expansion. Keep its new order immediately.
+                return None;
+            };
+            rows.push(row);
+            from.push(from.last().copied().unwrap_or(0.0) + height.max(0.0));
+            to.push(to.last().copied().unwrap_or(0.0) + destination);
+        }
+        Some(Self { rows: std::rc::Rc::new(rows), from, to, started: now, animated: true })
+    }
+
+    fn top(&self, row: usize, progress: f32) -> f32 {
+        self.from[row] + (self.to[row] - self.from[row]) * progress
+    }
+
+    fn progress(&self, ctx: &egui::Context, dragging: bool) -> f32 {
+        if !self.animated || dragging { 1.0 } else { crate::ui_motion::entrance(ctx, self.started, 0.0, 0.38) }
+    }
+
+    fn visible_range(&self, min: f32, max: f32, progress: f32) -> std::ops::Range<usize> {
+        let (mut lo, mut hi) = (0, self.rows.len());
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            if self.top(mid + 1, progress) <= min { lo = mid + 1; } else { hi = mid; }
+        }
+        let first = lo;
+        hi = self.rows.len();
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            if self.top(mid, progress) < max { lo = mid + 1; } else { hi = mid; }
+        }
+        first..lo
+    }
+}
+
 #[derive(Default)]
 pub struct ExplorerState {
     pub expanded: HashSet<Ref>,
@@ -50,6 +123,7 @@ pub struct ExplorerState {
     /// The search text last frame (clearing it reveals the selection).
     last_filter: String,
     arrivals: HashMap<Ref, (f64, f32)>,
+    tree_layout: Option<std::rc::Rc<TreeLayout>>,
 }
 
 /// Order-independent fingerprint of the expanded set.
@@ -284,6 +358,16 @@ impl Editor {
                     }
                 }
                 let rows = std::rc::Rc::new(rows);
+                let structural_toggle = self.explorer.rows_cache.as_ref().is_some_and(|(old, _)| {
+                    old.0 == key.0 && old.1 == key.1 && old.3 == key.3 && old.2 != key.2
+                });
+                let layout = if structural_toggle {
+                    self.explorer.tree_layout.as_ref().and_then(|previous| {
+                        let progress = previous.progress(ui.ctx(), false);
+                        TreeLayout::between(previous, progress, &rows, ui.input(|input| input.time))
+                    })
+                } else { None };
+                self.explorer.tree_layout = Some(std::rc::Rc::new(layout.unwrap_or_else(|| TreeLayout::stationary(rows.clone()))));
                 self.explorer.forced_open = forced;
                 self.explorer.rows_cache = Some((key, rows.clone()));
                 rows
@@ -296,14 +380,20 @@ impl Editor {
         // spacing so row i sits exactly at i * ROW_H.
         ui.spacing_mut().item_spacing.y = 0.0;
         let dragging = egui::DragAndDrop::has_payload_of_type::<DragRefs>(ui.ctx());
+        let mut layout = self.explorer.tree_layout.as_ref().cloned().unwrap_or_else(|| std::rc::Rc::new(TreeLayout::stationary(rows.clone())));
+        let progress = layout.progress(ui.ctx(), dragging);
+        if layout.animated && progress >= 1.0 {
+            layout = std::rc::Rc::new(TreeLayout::stationary(rows.clone()));
+            self.explorer.tree_layout = Some(layout.clone());
+        }
         let mut scroll = egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .id_salt("explorer_scroll");
         if let Some(target) = self.explorer.scroll_to.take() {
-            if let Some(idx) = rows.iter().position(|(r, _)| *r == target) {
+            if let Some(idx) = layout.rows.iter().position(|(r, _)| *r == target) {
                 let view_h = if self.explorer.view_h > 0.0 { self.explorer.view_h } else { ui.available_height() };
                 let cur = self.explorer.offset;
-                let y = idx as f32 * ROW_H;
+                let y = layout.top(idx, progress);
                 if y < cur || y + ROW_H > cur + view_h {
                     scroll = scroll.vertical_scroll_offset((y - view_h * 0.4).max(0.0));
                 }
@@ -312,7 +402,13 @@ impl Editor {
         let mut actions: Vec<RowAction> = Vec::new();
         let mut drawn: Vec<(Ref, Rect)> = Vec::new();
         self.explorer.plus_rect = None;
-        let out = scroll.show_rows(ui, ROW_H, rows.len(), |ui, range| {
+        let out = scroll.show_viewport(ui, |ui, viewport| {
+            let origin = ui.cursor().min;
+            let width = ui.available_width();
+            let total = layout.top(layout.rows.len(), progress);
+            ui.set_min_width(width);
+            ui.set_min_height(total);
+            let range = layout.visible_range(viewport.min.y, viewport.max.y, progress);
             // Dragging near the top or bottom edge scrolls the list.
             if dragging {
                 let clip = ui.clip_rect();
@@ -326,15 +422,29 @@ impl Editor {
                     }
                 }
             }
-            for i in range {
-                let (r, depth) = rows[i];
-                let top = ui.cursor().min.y;
-                self.explorer_row(ui, r, depth, &mut actions);
-                drawn.push((r, Rect::from_min_max(egui::pos2(ui.min_rect().min.x, top), egui::pos2(ui.max_rect().max.x, top + ROW_H))));
+            let mut i = range.start;
+            while i < range.end {
+                let (r, depth) = layout.rows[i];
+                let top = layout.top(i, progress);
+                let height = layout.top(i + 1, progress) - top;
+                if height <= 0.5 {
+                    i = if height <= f32::EPSILON {
+                        layout.visible_range(top, top + 1.0, progress).start.max(i + 1)
+                    } else { i + 1 };
+                    continue;
+                }
+                let rect = Rect::from_min_size(origin + Vec2::new(0.0, top), Vec2::new(width, ROW_H));
+                let visible_rect = Rect::from_min_size(rect.min, Vec2::new(width, height));
+                let mut row_ui = ui.new_child(egui::UiBuilder::new().id_salt(("tree_row", r)).max_rect(rect));
+                row_ui.set_clip_rect(ui.clip_rect().intersect(visible_rect));
+                row_ui.multiply_opacity((height / ROW_H).clamp(0.25, 1.0));
+                self.explorer_row(&mut row_ui, r, depth, &mut actions);
+                drawn.push((r, visible_rect));
                 self.hud.explorer_rows += 1;
+                i += 1;
             }
             // Space below the rows accepts drops onto the default parent.
-            let rest = ui.available_rect_before_wrap();
+            let rest = Rect::from_min_max(origin + Vec2::new(0.0, total), Pos2::new(origin.x + width, ui.clip_rect().bottom().max(origin.y + total)));
             if rest.height() > 4.0 {
                 let resp = ui.allocate_rect(rest, Sense::click());
                 if let Some(p) = resp.dnd_release_payload::<DragRefs>() {
@@ -506,7 +616,7 @@ impl Editor {
         let sg_ref = self.game.doc.find_child(self.game.doc.dom.root_ref(), "StarterGui");
         let gui_hidden = !self.starter_gui_shown()
             && sg_ref.is_some_and(|sg| r == sg || self.game.doc.is_ancestor(sg, r));
-        let shift = 18.0 * (1.0 - reveal);
+        let shift = 32.0 * (1.0 - reveal);
         let icon_rect = Rect::from_center_size(Pos2::new(x0 + 22.0 + shift, rect.center().y), Vec2::splat(16.0));
         if !icons::paint_part_icon(&painter, icon_rect, &class, shape) {
             icons::paint_class_icon(&painter, icon_rect, &class);
@@ -865,6 +975,35 @@ enum RowAction {
 mod tests {
     use super::*;
     use rbx_dom_weak::InstanceBuilder;
+
+    #[test]
+    fn expanding_collapsing_and_reversing_preserve_tree_positions() {
+        let (a, child, b) = (Ref::new(), Ref::new(), Ref::new());
+        let closed = std::rc::Rc::new(vec![(a, 0), (b, 0)]);
+        let open = vec![(a, 0), (child, 1), (b, 0)];
+        let base = TreeLayout::stationary(closed.clone());
+        let expanding = TreeLayout::between(&base, 1.0, &open, 0.0).unwrap();
+        assert_eq!(expanding.top(3, 0.0), 40.0);
+        assert_eq!(expanding.top(3, 1.0), 60.0);
+        assert_eq!(expanding.top(2, 0.5), 30.0);
+        assert_eq!(expanding.visible_range(20.0, 40.0, 0.0), 2..3);
+        assert_eq!(expanding.visible_range(20.0, 40.0, 0.5), 1..3);
+        let reversing = TreeLayout::between(&expanding, 0.5, &closed, 0.1).unwrap();
+        for i in 0..=open.len() {
+            assert_eq!(reversing.top(i, 0.0), expanding.top(i, 0.5));
+        }
+        assert_eq!(reversing.top(3, 1.0), 40.0);
+        assert_eq!(reversing.visible_range(20.0, 40.0, 1.0), 2..3);
+        assert!(TreeLayout::between(&base, 1.0, &[(b, 0), (a, 0)], 0.0).is_none());
+    }
+
+    #[test]
+    fn large_tree_selects_only_rows_inside_the_viewport() {
+        let rows = std::rc::Rc::new((0..100_000).map(|_| (Ref::new(), 0)).collect());
+        let layout = TreeLayout::stationary(rows);
+        assert_eq!(layout.visible_range(1_000_000.0, 1_000_400.0, 1.0), 50_000..50_020);
+        assert_eq!(layout.visible_range(2_000_000.0, 2_000_100.0, 1.0), 100_000..100_000);
+    }
 
     #[test]
     fn search_keeps_the_parent_chain() {

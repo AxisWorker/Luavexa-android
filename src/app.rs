@@ -2095,11 +2095,6 @@ impl TabViewer for Viewer<'_> {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Tab) {
-        if *tab != Tab::Viewport {
-            let version = self.id(tab);
-            let reveal = crate::ui_motion::reveal(ui.ctx(), ui.id().with("dock_entrance"), version, 0.30);
-            ui.multiply_opacity(0.6 + 0.4 * reveal);
-        }
         let _p = rustudio_core::bench::scope(match tab {
             Tab::Viewport => "viewport",
             Tab::Explorer => "explorer",
@@ -2108,38 +2103,56 @@ impl TabViewer for Viewer<'_> {
             Tab::Script(_) => "script_editor",
             _ => "other_tab",
         });
-        match tab {
-            Tab::Viewport => self.ed.viewport_ui(ui),
-            Tab::Explorer if self.window.is_none() => self.ed.docked_panel(ui, *tab, Editor::explorer_ui),
-            Tab::Explorer => self.ed.explorer_ui(ui),
-            Tab::Properties if self.window.is_none() => self.ed.docked_panel(ui, *tab, Editor::properties_ui),
-            Tab::Properties => self.ed.properties_ui(ui),
-            Tab::Output if self.window.is_none() => self.ed.docked_panel(ui, *tab, Editor::output_ui),
-            Tab::Output => self.ed.output_ui(ui),
-            Tab::AvatarSettings => self.ed.avatar_settings_ui(ui),
-            Tab::TerrainEditor => self.ed.terrain_editor_ui(ui),
-            Tab::Plugin(n) => self.ed.plugin_widget_ui(ui, *n),
-            Tab::Toolbox => self.ed.toolbox_ui(ui),
-            Tab::AssetManager => self.ed.asset_manager_ui(ui),
-            Tab::FileSync => self.ed.file_sync_panel_ui(ui),
-            Tab::Profiler => {
-                let rect = ui.available_rect_before_wrap();
-                let mut c = ui.new_child(egui::UiBuilder::new().max_rect(rect));
-                c.set_clip_rect(rect);
-                let p = self.ed.profiler.get_or_insert_with(rustudio_profiler_ui::ProfilerWindow::new);
-                p.can_open_scripts = true;
-                p.show(&mut c);
-                if let Some((path, line)) = p.take_open_script() {
-                    self.ed.open_script_named(&path, line);
-                }
-                ui.allocate_rect(rect, egui::Sense::hover());
-            }
-            Tab::Script(r) => {
-                if !self.ed.document_tabs_reset {
-                    self.ed.script_tab_ui(ui, *r);
-                }
-            },
+        if *tab == Tab::Viewport {
+            self.ed.viewport_ui(ui);
+            return;
         }
+        let version = self.id(tab);
+        let reveal = crate::ui_motion::reveal(ui.ctx(), ui.id().with("dock_entrance"), version, 0.44);
+        let direction = match tab {
+            Tab::Explorer | Tab::Properties => egui::vec2(36.0, 0.0),
+            Tab::Toolbox | Tab::AssetManager | Tab::TerrainEditor => egui::vec2(-36.0, 0.0),
+            Tab::Output | Tab::FileSync => egui::vec2(0.0, 28.0),
+            _ => egui::vec2(0.0, 20.0),
+        };
+        let rect = ui.available_rect_before_wrap().translate(direction * (1.0 - reveal));
+        let clip = ui.clip_rect();
+        ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+            ui.set_clip_rect(clip);
+            ui.multiply_opacity(0.6 + 0.4 * reveal);
+            match tab {
+                Tab::Viewport => self.ed.viewport_ui(ui),
+                Tab::Explorer if self.window.is_none() => self.ed.docked_panel(ui, *tab, Editor::explorer_ui),
+                Tab::Explorer => self.ed.explorer_ui(ui),
+                Tab::Properties if self.window.is_none() => self.ed.docked_panel(ui, *tab, Editor::properties_ui),
+                Tab::Properties => self.ed.properties_ui(ui),
+                Tab::Output if self.window.is_none() => self.ed.docked_panel(ui, *tab, Editor::output_ui),
+                Tab::Output => self.ed.output_ui(ui),
+                Tab::AvatarSettings => self.ed.avatar_settings_ui(ui),
+                Tab::TerrainEditor => self.ed.terrain_editor_ui(ui),
+                Tab::Plugin(n) => self.ed.plugin_widget_ui(ui, *n),
+                Tab::Toolbox => self.ed.toolbox_ui(ui),
+                Tab::AssetManager => self.ed.asset_manager_ui(ui),
+                Tab::FileSync => self.ed.file_sync_panel_ui(ui),
+                Tab::Profiler => {
+                    let rect = ui.available_rect_before_wrap();
+                    let mut c = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+                    c.set_clip_rect(rect);
+                    let p = self.ed.profiler.get_or_insert_with(rustudio_profiler_ui::ProfilerWindow::new);
+                    p.can_open_scripts = true;
+                    p.show(&mut c);
+                    if let Some((path, line)) = p.take_open_script() {
+                        self.ed.open_script_named(&path, line);
+                    }
+                    ui.allocate_rect(rect, egui::Sense::hover());
+                }
+                Tab::Script(r) => {
+                    if !self.ed.document_tabs_reset {
+                        self.ed.script_tab_ui(ui, *r);
+                    }
+                },
+            }
+        });
     }
 
     fn show_pop_out_button(&self, tab: &Tab) -> bool {
