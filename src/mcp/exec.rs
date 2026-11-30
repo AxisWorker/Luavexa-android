@@ -62,6 +62,8 @@ fn class_exists(class: &str) -> bool {
 impl Editor {
     pub(crate) fn mcp_call(&mut self, tool: &str, a: &J) -> Step {
         let r: R<Step> = match tool {
+            "list_skills" => Ok(ToolResult::json(&super::skills::list()).into()),
+            "get_skill" => super::skills::read(a).map(|body| ToolResult::text(body).into()),
             "session_info" => Ok(self.mcp_session_info().into()),
             "get_tree" => self.mcp_get_tree(a).map(Into::into),
             "get_properties" => self.mcp_get_properties(a).map(Into::into),

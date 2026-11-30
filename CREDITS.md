@@ -80,3 +80,21 @@ rustudio changed and why:
 | `rustls` 0.23.46 | Apache-2.0 / ISC / MIT | `vendor/rustls/RUSTUDIO-PATCH.md` |
 | `egui` 0.36.2 | MIT / Apache-2.0 | click selection on press (see the root `Cargo.toml`) |
 | `mlua-sys` | MIT | see the root `Cargo.toml` |
+
+## Development skill references
+
+The Luavexa MCP development guide uses focused instructions rewritten for this
+editor's actual tool schemas and runtime boundaries. Reference acknowledgements:
+
+| Source | Use |
+| --- | --- |
+| [MSayib/roblox-dev-skill](https://github.com/MSayib/roblox-dev-skill), MIT | Capability discovery, context checks and verification workflows |
+| [TabooHarmony/roblox-brain](https://github.com/TabooHarmony/roblox-brain), MIT | Topic-based guidance for building, coding and debugging |
+| [EL4CTEO/roblox-skills](https://github.com/EL4CTEO/roblox-skills), MIT | Testing and code-review guidance found among the third-party resources in the supplied PlazCode archive |
+| [brockmartin/roblox-game-skill](https://github.com/brockmartin/roblox-game-skill) | Consulted for workflow organization; source files/templates are not bundled |
+| [stoveez/PlazCode](https://github.com/stoveez/PlazCode) and SyphoDev | Archive/reference provenance and license review; proprietary PlazCode components and SyphoDev skill files/scripts are not redistributed |
+| [miqdadbadjuber/Anti Slop](https://github.com/miqdadbadjuber/anti-slop) | Documentation and interface development guidance |
+
+See the [skill source notes](skills/luavexa-mcp/references/sources.md) and
+[MIT reference notices](skills/luavexa-mcp/THIRD-PARTY-NOTICES.md). These workflow
+references are distinct from the runtime code and downloaded assets listed above.

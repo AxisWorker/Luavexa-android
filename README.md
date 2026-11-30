@@ -62,6 +62,8 @@ Follow the [open pull requests](https://github.com/AxisWorker/Luavexa-android/pu
 
 The editor already includes an MCP server inherited from upstream. Its permissions cover reading, editing, Play, opening and saving places, and live Team Create writes. Review those permissions before connecting an external client.
 
+Connected clients can use `list_skills` and `get_skill` to read the bundled [Luavexa development skill](skills/luavexa-mcp/SKILL.md). Its focused guides cover tools, construction, Luau, game interfaces, testing and compatibility. Guidance is loaded on demand through the existing Read permission; it does not execute an AI model or expand permissions.
+
 The planned Luavexa assistant would use that foundation to inspect a project, consult Roblox and Luau references, propose changes and verify results. In-app model chat, skill routing and reference retrieval are still planned or experimental. Their presence in the roadmap does not establish availability in an APK.
 
 ## Build from source
@@ -120,3 +122,12 @@ Luavexa builds on the editor and engine developed by [rippelz and rustudio contr
 The code is available under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Third-party components retain their own licenses. See [credits and third-party notices](CREDITS.md), and the [Luavexa brand guide](docs/BRAND_GUIDE.md) for the existing artwork.
 
 Luavexa is an independent community project. Roblox and Roblox Studio are trademarks of Roblox Corporation, which does not sponsor or endorse this project.
+
+### Development skill references
+
+- [MSayib / roblox-dev-skill](https://github.com/MSayib/roblox-dev-skill), [TabooHarmony / roblox-brain](https://github.com/TabooHarmony/roblox-brain), and [EL4CTEO / roblox-skills](https://github.com/EL4CTEO/roblox-skills): references for capability-aware workflows, testing and code review, adapted for Luavexa with [MIT notices](skills/luavexa-mcp/THIRD-PARTY-NOTICES.md).
+- [brockmartin / roblox-game-skill](https://github.com/brockmartin/roblox-game-skill): consulted for development-workflow organization; its files are not bundled.
+- [stoveez / PlazCode](https://github.com/stoveez/PlazCode) and SyphoDev: the supplied PlazCode archive helped identify third-party skill references and their separate licenses. PlazCode's proprietary components and SyphoDev's skill files/scripts are not redistributed here.
+- [miqdadbadjuber / Anti Slop](https://github.com/miqdadbadjuber/anti-slop): development guidance used for documentation and interface review.
+
+See the [skill source notes](skills/luavexa-mcp/references/sources.md) and [project credits](CREDITS.md) for attribution and the distinction between bundled guidance, consulted references and runtime components.

@@ -28,6 +28,7 @@ pub mod project_apply;
 pub mod server;
 pub mod sessions;
 pub mod settings;
+mod skills;
 pub mod tools;
 pub mod tree;
 pub mod ui;

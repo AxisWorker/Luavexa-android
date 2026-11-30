@@ -31,6 +31,12 @@ macro_rules! tool {
 
 pub static TOOLS: &[ToolDef] = &[
     // ---- read
+    tool!("list_skills", Read, false, false,
+        "Lists Luavexa's bundled development skills and focused reference guides. Read get_skill before developing a place through MCP.",
+        "{}", []),
+    tool!("get_skill", Read, false, false,
+        "Reads a bundled Luavexa development skill or one focused reference. Omit reference for the entry point. Returns guidance only; does not execute code or grant permissions.",
+        r#"{"name": {"type": "string", "enum": ["luavexa-mcp"]}, "reference": {"type": "string", "enum": ["overview", "tools", "building", "coding", "ui", "testing", "compatibility", "sources", "licenses"]}}"#, ["name"]),
     tool!("session_info", Read, false, false,
         "This Luavexa window: pid, title, the open place (file, Roblox place, live Team Create session), mode (edit / play / run and the side shown), whether it has unsaved changes, instance count, which MCP tool groups are on, and the other Luavexa windows with MCP on (their URLs).",
         "{}", []),
