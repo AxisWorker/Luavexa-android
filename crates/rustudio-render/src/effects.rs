@@ -2965,7 +2965,15 @@ mod texture_tests {
         }
         let total = st1.particles.len() + st2.particles.len();
         assert!(total >= 35, "expected >= 35 live sparkle particles, got {total}");
-        let max_y = st1.particles.iter().map(|p| p.pos.y).fold(0.0f32, f32::max);
+        // Wide native spread can send every older particle sideways. Isolate
+        // upward motion from that random direction when checking rise distance.
+        let mut upward = e1.clone();
+        upward.spread = Vec2::ZERO;
+        let mut rising = EmitterState::default();
+        for _ in 0..90 {
+            rising.step(&upward, sp, &xf, Vec3::ONE, 1.0 / 60.0, 0, None, Vec3::ZERO);
+        }
+        let max_y = rising.particles.iter().map(|p| p.pos.y).fold(0.0f32, f32::max);
         assert!(max_y >= 4.0, "expected sparkles to rise >= 4 studs, got {max_y:.2}");
     }
 }

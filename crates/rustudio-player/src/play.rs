@@ -887,7 +887,7 @@ impl Game {
             if rustudio_engine::runtime::domains::data::local_mode_for(universe) {
                 self.push_log(
                     rustudio_core::log::Level::Warn,
-                    "DataStores, MemoryStores and Messaging stay in memory for this Play (Studio Settings > rustudio > Data in Play is \"In memory only\")".to_string(),
+                    "DataStores, MemoryStores and Messaging stay in memory for this Play (Studio Settings > Luavexa > Data in Play is \"In memory only\")".to_string(),
                 );
             } else {
                 self.info(format!(
@@ -2264,9 +2264,9 @@ impl Game {
                 // three ways at once; say which one it is.
                 if meshes == 0 && rustudio_core::default_scripts::studio_dir().is_none() {
                     self.warn(concat!(
-                        "Studio's content isn't installed yet, so this character is rustudio's stand-in: ",
+                        "Studio's content isn't installed yet, so this character is Luavexa's stand-in: ",
                         "no face, no animations, and no camera or movement scripts follow it. ",
-                        "The download that starts with rustudio ends with a \"Studio content … installed\" line above ",
+                        "The download that starts with Luavexa ends with a \"Studio content … installed\" line above ",
                         "(or says what failed); stop and press Play again after it.",
                     ));
                 }

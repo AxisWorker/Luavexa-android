@@ -1695,7 +1695,7 @@ impl Editor {
             ),
             Ask::Paid { asset } => (
                 "Buy Item",
-                format!("\"{}\" costs {}. rustudio doesn't buy anything: open its Creator Store page to buy it there.", asset.name, asset.price.label(false)),
+                format!("\"{}\" costs {}. Luavexa doesn't buy anything: open its Creator Store page to buy it there.", asset.name, asset.price.label(false)),
                 vec![("Open Store Page", true, false), ("Cancel", false, false)],
             ),
         };

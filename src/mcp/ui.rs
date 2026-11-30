@@ -242,7 +242,7 @@ impl Editor {
         });
         if self.mcp.allow_all {
             ui.horizontal(|ui| {
-                ui.colored_label(theme::WARN, "Every call is allowed until rustudio closes.");
+                ui.colored_label(theme::WARN, "Every call is allowed until Luavexa closes.");
                 if ui.small_button("Ask again").clicked() {
                     self.mcp.allow_all = false;
                 }
@@ -378,7 +378,7 @@ impl Editor {
                     if ui.button("Deny").clicked() {
                         answer = Some(0);
                     }
-                    if ui.button("Allow all until rustudio closes").clicked() {
+                    if ui.button("Allow all until Luavexa closes").clicked() {
                         answer = Some(2);
                     }
                 });

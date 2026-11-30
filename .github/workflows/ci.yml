@@ -38,7 +38,10 @@ jobs:
       - run: cargo check --workspace --all-targets --locked
       # The Linux runner has no display, which the editor self-test needs.
       - if: runner.os != 'Linux'
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --exclude rustudio-player --locked
+      # Play sessions share process-wide teleport state.
+      - if: runner.os != 'Linux'
+        run: cargo test -p rustudio-player --locked -- --test-threads=1
 
   # macOS: Apple Silicon and Intel. The tests run here too (the GPU tests
   # skip themselves when the runner has no Metal device).
@@ -54,7 +57,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace --all-targets --locked
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --exclude rustudio-player --locked
+      - run: cargo test -p rustudio-player --locked -- --test-threads=1
 
   # rustudio.app for Apple Silicon and Intel in one (ad-hoc signed, not
   # notarized), as a build artifact; attached to the release for a v* tag.
@@ -162,3 +166,4 @@ jobs:
           else
             gh release edit "$GITHUB_REF_NAME" --draft=false --latest
           fi
+

@@ -528,7 +528,7 @@ impl Popped {
             return t;
         }
         let base = self.key.split('-').next().unwrap_or(&self.key);
-        format!("{} — rustudio", placement(base).title)
+        format!("{} — Luavexa", placement(base).title)
     }
     pub fn builder(&self) -> egui::ViewportBuilder {
         let mut b = egui::ViewportBuilder::default()
@@ -1044,7 +1044,7 @@ mod tests {
         p.pop_out(Tab::Script(rbx_dom_weak::types::Ref::new()), [400.0, 300.0], None);
         assert_eq!(p.popped[0].key, "script");
         assert_eq!(p.popped[1].key, "script-2");
-        assert_eq!(p.popped[1].title(), "Script — rustudio");
+        assert_eq!(p.popped[1].title(), "Script — Luavexa");
     }
 }
 
