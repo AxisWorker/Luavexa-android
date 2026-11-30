@@ -14,8 +14,7 @@ pub(crate) const DRAGGER_MENU_ID: &str = "dragger_menu";
 pub(crate) const CONSTRAINT_MENU_ID: &str = "constraint_menu";
 
 fn motion(ctx: &egui::Context, id: egui::Id, target: f32, seconds: f32) -> f32 {
-    let reduced = ctx.data(|data| data.get_temp::<bool>(egui::Id::new("luavexa_reduce_motion"))).unwrap_or(false);
-    ctx.animate_value_with_time(id, target, if reduced { 0.0 } else { seconds })
+    crate::ui_motion::value(ctx, id, target, seconds)
 }
 
 fn focus_ring(ui: &egui::Ui, response: &egui::Response) {
@@ -121,7 +120,7 @@ impl Editor {
     /// Under the menus: run type, Play / Pause / Stop, the ribbon tabs in
     /// the middle, the account at the right (Studio's layout).
     pub fn studio_top_row(&mut self, ui: &mut egui::Ui) {
-        ui.ctx().data_mut(|data| data.insert_temp(egui::Id::new("luavexa_reduce_motion"), self.start.reduced_motion));
+        crate::ui_motion::configure(ui.ctx(), self.start.reduced_motion);
         let mode = self.game.play.as_ref().map(|p| p.mode);
         let full = ui.max_rect();
         ui.horizontal(|ui| {

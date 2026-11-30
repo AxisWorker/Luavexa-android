@@ -2095,6 +2095,11 @@ impl TabViewer for Viewer<'_> {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Tab) {
+        if *tab != Tab::Viewport {
+            let version = self.id(tab);
+            let reveal = crate::ui_motion::reveal(ui.ctx(), ui.id().with("dock_entrance"), version, 0.30);
+            ui.multiply_opacity(0.6 + 0.4 * reveal);
+        }
         let _p = rustudio_core::bench::scope(match tab {
             Tab::Viewport => "viewport",
             Tab::Explorer => "explorer",
@@ -2654,6 +2659,7 @@ impl RustudioApp {
         rustudio_core::sim_clock::advance();
         let ctx = ui.ctx().clone();
         self.watchdog.begin(ctx.input(|i| !i.viewport().minimized.unwrap_or(false)) && (self.ed.game.play.is_some() || self.ed.harness.run.screenshot.is_some()));
+        crate::ui_motion::configure(&ctx, self.ed.start.reduced_motion);
         // The panels end above the soft keyboard while a field is typed in
         // — except a game's TextBox: the keyboard then lies over the
         // window, as it does over a phone's games (the panels laid out

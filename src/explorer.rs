@@ -5,7 +5,7 @@
 //! auto-scroll at the edges, auto-expand on hover), a "+" on the hovered row
 //! that opens Insert Object for that object, and Studio's context menu.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 use egui::{Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2};
@@ -49,6 +49,7 @@ pub struct ExplorerState {
     forced_open: HashSet<Ref>,
     /// The search text last frame (clearing it reveals the selection).
     last_filter: String,
+    arrivals: HashMap<Ref, (f64, f32)>,
 }
 
 /// Order-independent fingerprint of the expanded set.
@@ -271,7 +272,17 @@ impl Editor {
             Some((k, rows)) if *k == key => rows.clone(),
             _ => {
                 let _p = rustudio_core::bench::scope("explorer_rebuild");
+                let previous: HashSet<Ref> = self.explorer.rows_cache.as_ref()
+                    .map(|(_, rows)| rows.iter().map(|(r, _)| *r).collect()).unwrap_or_default();
+                let animate = self.explorer.rows_cache.as_ref().is_none_or(|(old, _)| old.3 == key.3);
                 let (rows, forced) = flatten(&self.game.doc, &self.explorer);
+                self.explorer.arrivals.clear();
+                if animate {
+                    let now = ui.input(|input| input.time);
+                    for (rank, (r, _)) in rows.iter().filter(|(r, _)| !previous.contains(r)).take(128).enumerate() {
+                        self.explorer.arrivals.insert(*r, (now, rank.min(6) as f32 * 0.025));
+                    }
+                }
                 let rows = std::rc::Rc::new(rows);
                 self.explorer.forced_open = forced;
                 self.explorer.rows_cache = Some((key, rows.clone()));
@@ -439,7 +450,12 @@ impl Editor {
         let expanded = self.explorer.expanded.contains(&r) || self.explorer.forced_open.contains(&r);
 
         let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW_H), Sense::click_and_drag());
-        let painter = ui.painter_at(rect);
+        let motion_id = ui.id().with((self.game.doc.id, r));
+        let reveal = self.explorer.arrivals.get(&r).map(|&(started, delay)| {
+            crate::ui_motion::entrance(ui.ctx(), started, delay, 0.28)
+        }).unwrap_or(1.0);
+        let mut painter = ui.painter_at(rect);
+        painter.multiply_opacity(0.5 + 0.5 * reveal);
         // Drag over this row: above / into / below by the pointer's height.
         let drop = resp.dnd_hover_payload::<DragRefs>().and_then(|_| {
             let y = ui.ctx().pointer_hover_pos()?.y;
@@ -452,11 +468,11 @@ impl Editor {
                 Drop::Into
             })
         });
-        if selected {
-            painter.rect_filled(rect, 0.0, theme::SELECT_BG);
-        } else if resp.hovered() || drop.is_some() {
-            painter.rect_filled(rect, 0.0, theme::HOVER_BG);
-        }
+        let selection = crate::ui_motion::toggle(ui.ctx(), motion_id.with("selected"), selected, 0.20);
+        let hover = crate::ui_motion::toggle(ui.ctx(), motion_id.with("hover"), resp.hovered() || drop.is_some(), 0.14);
+        painter.rect_filled(rect, 2.0, theme::HOVER_BG.gamma_multiply(hover));
+        let selected_rect = Rect::from_min_size(rect.min, Vec2::new(rect.width() * (0.75 + 0.25 * selection), rect.height()));
+        painter.rect_filled(selected_rect, 2.0, theme::SELECT_BG.gamma_multiply(selection));
         let x0 = rect.min.x + 4.0 + depth as f32 * INDENT;
         match drop {
             Some(Drop::Into) => {
@@ -483,18 +499,19 @@ impl Editor {
         }
         let tri_rect = Rect::from_center_size(Pos2::new(x0 + 6.0, rect.center().y), Vec2::splat(12.0));
         if has_children {
-            let glyph = if expanded { "caret-down-filled" } else { "caret-right-filled" };
-            rustudio_engine::ti::paint(&painter, tri_rect, glyph, theme::TEXT_DIM);
+            let open = crate::ui_motion::toggle(ui.ctx(), motion_id.with("expanded"), expanded, 0.24);
+            crate::ui_motion::caret(&painter, tri_rect, open, theme::TEXT_DIM);
         }
         let is_starter_gui = class == "StarterGui";
         let sg_ref = self.game.doc.find_child(self.game.doc.dom.root_ref(), "StarterGui");
         let gui_hidden = !self.starter_gui_shown()
             && sg_ref.is_some_and(|sg| r == sg || self.game.doc.is_ancestor(sg, r));
-        let icon_rect = Rect::from_center_size(Pos2::new(x0 + 22.0, rect.center().y), Vec2::splat(16.0));
+        let shift = 18.0 * (1.0 - reveal);
+        let icon_rect = Rect::from_center_size(Pos2::new(x0 + 22.0 + shift, rect.center().y), Vec2::splat(16.0));
         if !icons::paint_part_icon(&painter, icon_rect, &class, shape) {
             icons::paint_class_icon(&painter, icon_rect, &class);
         }
-        let text_pos = Pos2::new(x0 + 34.0, rect.center().y);
+        let text_pos = Pos2::new(x0 + 34.0 + shift, rect.center().y);
         // StarterGui eye toggle (ShowDevelopmentGui): toggles edit-mode UI
         // visibility on StarterGui (Studio's UI visibility toggle and the
         // Explorer's dimmed StarterGui rows).

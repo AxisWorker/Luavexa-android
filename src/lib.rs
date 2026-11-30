@@ -85,6 +85,7 @@ pub mod studio_ui;
 pub mod studio_actions;
 pub mod studio_hooks;
 pub mod studio_ribbon;
+mod ui_motion;
 pub mod service_visibility;
 pub mod studio_panels;
 pub mod start_page;

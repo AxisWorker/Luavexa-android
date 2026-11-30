@@ -22,6 +22,7 @@ use rbx_dom_weak::ustr;
 use crate::app::Editor;
 use rustudio_core::doc;
 use rustudio_core::math::Xform;
+use rustudio_engine::theme;
 use crate::props_layout::{Category, Frame, Row};
 
 pub(crate) const ROW_H: f32 = 21.0;
@@ -526,6 +527,9 @@ impl Editor {
         }
         let filter = self.props.filter.trim().to_lowercase();
         let mut edits: Vec<Edit> = Vec::new();
+        let reveal = crate::ui_motion::reveal(ui.ctx(), ui.id().with("properties_selection"), egui::Id::new((self.game.doc.id, first)), 0.28);
+        let opacity = ui.opacity();
+        ui.multiply_opacity(0.55 + 0.45 * reveal);
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .id_salt("props_scroll")
@@ -558,19 +562,25 @@ impl Editor {
                     if self.band(&mut p, &cat.name, folded, None) {
                         self.toggle_category(cat);
                     }
-                    if folded {
-                        continue;
-                    }
-                    for r in rows {
-                        match r {
-                            Row::Prop(name, ro) => self.prop_row(&mut p, &sel, first, &class, name, *ro, &mut edits),
-                            Row::Frame(label, f) => self.frame_rows(&mut p, first, label, *f, &mut edits),
+                    let open = !filter.is_empty() || !self.category_folded(cat);
+                    let id = p.ui.id().with(("property_category", first, &cat.name));
+                    let mut state = egui::collapsing_header::CollapsingState::load_with_default_open(p.ui.ctx(), id, open);
+                    state.set_open(open);
+                    let (width, x0) = (p.width, p.x0);
+                    state.show_body_unindented(p.ui, |ui| {
+                        let mut body = Painter { ui, width, x0 };
+                        for r in rows {
+                            match r {
+                                Row::Prop(name, ro) => self.prop_row(&mut body, &sel, first, &class, name, *ro, &mut edits),
+                                Row::Frame(label, f) => self.frame_rows(&mut body, first, label, *f, &mut edits),
+                            }
                         }
-                    }
+                    });
                 }
                 self.tags_section(&mut p, first, &mut edits);
                 self.attributes_section(&mut p, first);
             });
+        ui.set_opacity(opacity);
         self.hud.property_rows = self.props.drawn.len();
         let ctx = ui.ctx().clone();
         self.color_editors_ui(&ctx, &mut edits);
@@ -600,7 +610,8 @@ impl Editor {
         let painter = p.ui.painter();
         painter.rect_filled(r, 0.0, BAND);
         let tri = Rect::from_center_size(Pos2::new(r.min.x + 10.0, r.center().y), Vec2::splat(12.0));
-        rustudio_engine::ti::paint(painter, tri, if folded { "caret-right-filled" } else { "caret-down-filled" }, TEXT);
+        let open = crate::ui_motion::toggle(p.ui.ctx(), p.ui.id().with(("category_caret", name)), !folded, 0.22);
+        crate::ui_motion::caret(painter, tri, open, TEXT);
         painter.text(
             Pos2::new(r.min.x + INDENT, r.center().y),
             egui::Align2::LEFT_CENTER,
@@ -625,6 +636,8 @@ impl Editor {
     fn cells(p: &mut Painter, key: &str) -> (Rect, Rect, egui::Response) {
         let (r, resp) = p.row(key, ROW_H + 1.0);
         let painter = p.ui.painter();
+        let hover = crate::ui_motion::toggle(p.ui.ctx(), p.ui.id().with(("property_hover", key)), resp.hovered(), 0.14);
+        painter.rect_filled(r, 0.0, theme::HOVER_BG.gamma_multiply(hover * 0.6));
         painter.line_segment([Pos2::new(r.min.x, r.max.y - 0.5), Pos2::new(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, BAND));
         let div = r.min.x + (r.width() * DIVIDER).round();
         painter.line_segment([Pos2::new(div, r.min.y), Pos2::new(div, r.max.y)], Stroke::new(1.0, BAND));
@@ -644,7 +657,8 @@ impl Editor {
         let x = r.min.x + INDENT + depth * 18.0;
         if let Some(open) = arrow {
             let tri = Rect::from_center_size(Pos2::new(x - 15.0, r.center().y), Vec2::splat(11.0));
-            rustudio_engine::ti::paint(&painter, tri, if open { "caret-down-filled" } else { "caret-right-filled" }, color);
+            let open = crate::ui_motion::toggle(p.ui.ctx(), p.ui.id().with(("property_caret", name, depth.to_bits())), open, 0.22);
+            crate::ui_motion::caret(&painter, tri, open, color);
         }
         let font = if bold {
             FontId::new(FONT, egui::FontFamily::Name("bold".into()))
@@ -937,10 +951,11 @@ impl Editor {
         let open = self.props.open_rows.contains(name);
         let (r, v, resp) = Self::cells(p, name);
         self.props.row_rects.insert(name.to_string(), r);
-        if self.props.active_row.as_deref() == Some(name) {
+        let active = crate::ui_motion::toggle(p.ui.ctx(), p.ui.id().with(("property_active", name)), self.props.active_row.as_deref() == Some(name), 0.20);
+        if active > 0.0 {
             // Studio's selected row: the name cell in the selection blue.
             let div = r.min.x + (r.width() * DIVIDER).round();
-            p.ui.painter().rect_filled(Rect::from_min_max(r.min, Pos2::new(div, r.max.y - 1.0)), 0.0, Color32::from_rgb(19, 35, 93));
+            p.ui.painter().rect_filled(Rect::from_min_max(r.min, Pos2::new(div, r.max.y - 1.0)), 0.0, Color32::from_rgb(19, 35, 93).gamma_multiply(active));
         }
         let custom_set = name == "CustomPhysicalProperties" && matches!(value, Some(Variant::Bool(true)));
         let arrow = if audio_content_row {
