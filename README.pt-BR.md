@@ -62,6 +62,8 @@ Acompanhe os [pull requests abertos](https://github.com/AxisWorker/Luavexa-andro
 
 O editor já inclui um servidor MCP herdado da base. Suas permissões abrangem leitura, edição, Play, abertura e salvamento de experiências e alterações no Team Create ao vivo. Revise essas permissões antes de conectar um cliente externo.
 
+Clientes conectados podem usar `list_skills` e `get_skill` para ler a [skill de desenvolvimento do Luavexa](skills/luavexa-mcp/SKILL.md), incluída no aplicativo. Os guias cobrem ferramentas, construção, Luau, interfaces de jogos, testes e compatibilidade. O conteúdo é carregado sob demanda pela permissão Read existente; ele não executa um modelo de IA nem amplia permissões.
+
 O assistente planejado para o Luavexa usaria essa base para inspecionar o projeto, consultar referências de Roblox e Luau, propor alterações e verificar os resultados. Chat com modelos dentro do aplicativo, seleção de skills e busca de referências continuam planejados ou experimentais. Sua presença nos planos não confirma disponibilidade em um APK.
 
 ## Compilar a partir do código
@@ -120,3 +122,12 @@ Luavexa usa o editor e o motor desenvolvidos por [rippelz e colaboradores do rus
 O código está disponível sob [MIT](LICENSE-MIT) ou [Apache-2.0](LICENSE-APACHE). Componentes de terceiros mantêm suas próprias licenças. Consulte os [créditos e avisos de terceiros](CREDITS.md) e o [guia de identidade Luavexa](docs/BRAND_GUIDE.md) para as artes existentes.
 
 Luavexa é um projeto independente da comunidade. Roblox e Roblox Studio são marcas da Roblox Corporation, que não patrocina nem endossa este projeto.
+
+### Referências da skill de desenvolvimento
+
+- [MSayib / roblox-dev-skill](https://github.com/MSayib/roblox-dev-skill), [TabooHarmony / roblox-brain](https://github.com/TabooHarmony/roblox-brain) e [EL4CTEO / roblox-skills](https://github.com/EL4CTEO/roblox-skills): referências para uso das ferramentas disponíveis, testes e revisão de código, adaptadas ao Luavexa com os [avisos MIT](skills/luavexa-mcp/THIRD-PARTY-NOTICES.md).
+- [brockmartin / roblox-game-skill](https://github.com/brockmartin/roblox-game-skill): consultado para organizar o fluxo de desenvolvimento; seus arquivos não foram incluídos.
+- [stoveez / PlazCode](https://github.com/stoveez/PlazCode) e SyphoDev: o arquivo PlazCode fornecido ajudou a identificar referências de skills de terceiros e suas licenças específicas. Os componentes proprietários do PlazCode e os arquivos/scripts de skills do SyphoDev não são redistribuídos aqui.
+- [miqdadbadjuber / Anti Slop](https://github.com/miqdadbadjuber/anti-slop): orientação de desenvolvimento usada na revisão da documentação e da interface.
+
+Consulte as [notas das fontes da skill](skills/luavexa-mcp/references/sources.md) e os [créditos do projeto](CREDITS.md) para distinguir os guias incluídos, as referências consultadas e os componentes usados em execução.

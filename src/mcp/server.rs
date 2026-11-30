@@ -394,12 +394,13 @@ pub fn handle_message(msg: &J, info: &J, call: &mut dyn FnMut(&str, J) -> ToolRe
 fn instructions(info: &J) -> String {
     let place = info.get("title").and_then(|t| t.as_str()).unwrap_or("?");
     format!(
-        "This is one open RuStudio window (pid {}, \"{place}\"): a native Roblox Studio. Tools act on it live: \
+        "This is one open Luavexa window (pid {}, \"{place}\"), an independent Roblox-compatible editor. Tools act on it live: \
          the Explorer tree, properties, scripts and Luau in the edit DataModel, Play / Run and their DataModels, Output, \
          screenshots, and a live Team Create session when one is open. Paths are GetFullName paths (\"Workspace.Map.Door\"). \
          Writes are undoable (undo). On a live Team Create place, writes reach every collaborator and script edits become \
          drafts to commit (team_create_commit_drafts), then team_create_wait. Tool groups the person turned off fail with a \
-         message saying so. session_info lists the other rustudio windows.",
+         message saying so. session_info lists the other Luavexa windows. For place development, discover list_skills \
+         and read get_skill with name luavexa-mcp; load only the reference needed for the task.",
         info.get("pid").and_then(|p| p.as_u64()).unwrap_or(0)
     )
 }
@@ -439,6 +440,27 @@ mod tests {
         assert_eq!(bad["error"]["code"], -32602);
         let unknown = rpc(json!({ "jsonrpc": "2.0", "id": 5, "method": "sampling/whatever" })).response.unwrap();
         assert_eq!(unknown["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn skill_guidance_round_trips_through_the_rpc_dispatch() {
+        let mut call = |name: &str, args: J| match name {
+            "list_skills" => ToolResult::json(&super::super::skills::list()),
+            "get_skill" => match super::super::skills::read(&args) {
+                Ok(body) => ToolResult::text(body),
+                Err(error) => ToolResult::error(error),
+            },
+            _ => ToolResult::error("Unexpected tool"),
+        };
+        for (args, expected_error) in [
+            (json!({ "name": "luavexa-mcp", "reference": "testing" }), false),
+            (json!({ "name": "luavexa-mcp", "reference": "../../mcp.json" }), true),
+        ] {
+            let reply = handle_message(&json!({ "jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": { "name": "get_skill", "arguments": args } }), &json!({}), &mut call).response.unwrap();
+            assert_eq!(reply["id"], 8);
+            assert_eq!(reply["result"]["isError"], expected_error);
+            assert!(reply["result"]["content"][0]["text"].as_str().is_some_and(|text| !text.is_empty()));
+        }
     }
 
     #[test]
