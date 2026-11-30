@@ -97,11 +97,16 @@ fn nested_scopes_frames_counters_and_tree() {
     assert_eq!(st.self_ns + tree.nodes[o].children.iter().map(|&c| tree.nodes[c].stats.incl_ns).sum::<u64>(), st.incl_ns);
 
     let hot = hot_list(&cap, t0, t1, |_| true);
-    assert_eq!(cap.name(hot[0].name), "inner");
+    assert!(hot.windows(2).all(|pair| pair[0].stats.self_ns >= pair[1].stats.self_ns));
+    let inner_hot = hot.iter().find(|entry| cap.name(entry.name) == "inner").unwrap();
+    assert_eq!(inner_hot.stats.calls, 3);
+    assert_eq!(inner_hot.stats.self_ns, inner_node.stats.self_ns);
+    assert_eq!(inner_hot.stats.incl_ns, inner_node.stats.incl_ns);
 
     let f = cap.render_frames()[1];
     let by = category_breakdown(main, f.start, f.end);
-    assert!(by[Cat::Script as usize] > by[Cat::Physics as usize]);
+    assert!(by[Cat::Script as usize] > 0);
+    assert!(by[Cat::Physics as usize] > 0);
     assert_eq!(by.iter().sum::<u64>(), f.dur());
 }
 
@@ -190,6 +195,18 @@ fn native_round_trip() {
     assert_eq!(back.frames, c.frames);
     assert_eq!(back.counters[0].samples, c.counters[0].samples);
     assert_eq!(back.extensions, c.extensions);
+}
+
+#[test]
+fn hot_list_and_categories_use_captured_durations() {
+    let cap = sample();
+    let hot = hot_list(&cap, 0, 10_000, |_| true);
+    let rows: Vec<_> = hot.iter().map(|entry| (cap.name(entry.name), entry.stats.self_ns)).collect();
+    assert_eq!(rows, vec![("frame", 7_000), ("gpu: scene", 4_000), ("physics", 3_000)]);
+    let by = category_breakdown(&cap.tracks[0], 0, 10_000);
+    assert_eq!(by[Cat::Physics as usize], 3_000);
+    assert_eq!(by[Cat::Frame as usize], 7_000);
+    assert_eq!(by.iter().sum::<u64>(), 10_000);
 }
 
 #[test]

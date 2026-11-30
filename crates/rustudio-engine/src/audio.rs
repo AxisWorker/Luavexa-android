@@ -28,6 +28,10 @@ use rodio::mixer::Mixer;
 use rodio::source::SeekError;
 use rodio::{ChannelCount, Decoder, Player, SampleRate, Source};
 
+#[cfg(any(target_os = "android", test))]
+#[path = "audio_output.rs"]
+mod output;
+
 /// How long the first `play()` waits for the output device to open. Later calls never wait;
 /// sounds started before the device is ready are timed silently.
 const OPEN_WAIT: Duration = Duration::from_millis(1500);
@@ -533,8 +537,15 @@ impl Audio {
         let spawned = std::thread::Builder::new()
             .name("rustudio-audio".into())
             .spawn(move || {
-                match rodio::DeviceSinkBuilder::open_default_sink() {
-                    Ok(mut sink) => {
+                #[cfg(target_os = "android")]
+                let opened = output::open_default_sink();
+                #[cfg(not(target_os = "android"))]
+                let opened = rodio::DeviceSinkBuilder::open_default_sink();
+                match opened {
+                    Ok(sink) => {
+                        #[cfg(not(target_os = "android"))]
+                        let mut sink = sink;
+                        #[cfg(not(target_os = "android"))]
                         sink.log_on_drop(false);
                         if tx.send(Ok(sink.mixer().clone())).is_ok() {
                             let _ = hold_rx.recv(); // returns when `Audio` is dropped
