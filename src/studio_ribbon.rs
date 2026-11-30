@@ -13,6 +13,17 @@ pub(crate) const DRAGGER_MENU_ID: &str = "dragger_menu";
 /// Model > Constraint drop-down's popup id (the `constraint_menu` action opens it).
 pub(crate) const CONSTRAINT_MENU_ID: &str = "constraint_menu";
 
+fn motion(ctx: &egui::Context, id: egui::Id, target: f32, seconds: f32) -> f32 {
+    let reduced = ctx.data(|data| data.get_temp::<bool>(egui::Id::new("luavexa_reduce_motion"))).unwrap_or(false);
+    ctx.animate_value_with_time(id, target, if reduced { 0.0 } else { seconds })
+}
+
+fn focus_ring(ui: &egui::Ui, response: &egui::Response) {
+    if response.has_focus() {
+        ui.painter().rect_stroke(response.rect.shrink(1.0), 3.0, egui::Stroke::new(1.5, theme::SELECT), egui::StrokeKind::Inside);
+    }
+}
+
 fn divider(ui: &mut egui::Ui) {
     ui.add_space(4.0);
     let (r, _) = ui.allocate_exact_size(Vec2::new(1.0, 46.0), Sense::hover());
@@ -27,13 +38,18 @@ pub fn ribbon_button(ui: &mut egui::Ui, icon: &str, label: &str, active: bool, e
     let w = (tw + 10.0).max(48.0);
     let sense = if enabled { Sense::click() } else { Sense::hover() };
     let (r, resp) = ui.allocate_exact_size(Vec2::new(w, 50.0), sense);
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, active, label));
+    let hover = motion(ui.ctx(), resp.id.with("hover"), u8::from(enabled && (resp.hovered() || resp.has_focus())) as f32, 0.10);
+    let press = motion(ui.ctx(), resp.id.with("press"), u8::from(enabled && resp.is_pointer_button_down_on()) as f32, if enabled { 0.10 } else { 0.0 });
+    let selection = motion(ui.ctx(), resp.id.with("selection"), u8::from(active) as f32, 0.15);
     let p = ui.painter();
-    let icon_r = Rect::from_center_size(r.center() - Vec2::new(0.0, 8.0), Vec2::splat(24.0));
+    let icon_r = Rect::from_center_size(r.center() - Vec2::new(0.0, 8.0), Vec2::splat(24.0 * (1.0 - 0.04 * press)));
+    p.rect_filled(r, 4.0, theme::HOVER_BG.gamma_multiply(hover));
     if active {
         p.rect_filled(icon_r.expand(5.0), 4.0, theme::ACTIVE_TAB.gamma_multiply(1.5));
-    } else if enabled && resp.hovered() {
-        p.rect_filled(r, 4.0, theme::HOVER_BG);
     }
+    let rail = Rect::from_center_size(egui::pos2(r.center().x, r.bottom() - 1.0), Vec2::new((r.width() - 12.0) * selection, 2.0));
+    p.rect_filled(rail, 1.0, theme::SELECT.gamma_multiply(selection));
     let col = if !enabled {
         theme::TEXT_DIM.gamma_multiply(0.8)
     } else if active {
@@ -45,6 +61,7 @@ pub fn ribbon_button(ui: &mut egui::Ui, icon: &str, label: &str, active: bool, e
     let icon_color = if enabled { icon_color } else { icon_color.gamma_multiply(0.55) };
     rustudio_engine::ti::paint(p, icon_r, icon, icon_color);
     p.text(egui::pos2(r.center().x, r.max.y - 7.0), egui::Align2::CENTER_CENTER, label, font, col);
+    focus_ring(ui, &resp);
     resp
 }
 
@@ -69,11 +86,23 @@ fn ribbon_icon_color(icon: &str) -> Color32 {
 fn top_icon(ui: &mut egui::Ui, icon: &str, color: Color32, enabled: bool) -> egui::Response {
     let sense = if enabled { Sense::click() } else { Sense::hover() };
     let (r, resp) = ui.allocate_exact_size(Vec2::new(28.0, 24.0), sense);
-    if enabled && resp.hovered() {
-        ui.painter().rect_filled(r, 3.0, theme::HOVER_BG);
-    }
-    let col = if enabled { color } else { color.gamma_multiply(0.35) };
-    rustudio_engine::ti::paint(ui.painter(), r.shrink2(Vec2::new(6.0, 4.0)), icon, col);
+    let label = match icon {
+        "player-play-filled" => "Play",
+        "player-pause-filled" => "Pause",
+        "player-stop-filled" => "Stop",
+        "device-mobile" => "Device Simulator",
+        _ => icon,
+    };
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
+    let hover = motion(ui.ctx(), resp.id.with("hover"), u8::from(enabled && (resp.hovered() || resp.has_focus())) as f32, 0.10);
+    let press = motion(ui.ctx(), resp.id.with("press"), u8::from(enabled && resp.is_pointer_button_down_on()) as f32, if enabled { 0.10 } else { 0.0 });
+    let availability = motion(ui.ctx(), resp.id.with("availability"), u8::from(enabled) as f32, 0.15);
+    ui.painter().rect_filled(r, 3.0, theme::HOVER_BG.gamma_multiply(hover));
+    let col = color.gamma_multiply(0.35 + 0.65 * availability);
+    let icon_r = r.shrink2(Vec2::new(6.0, 4.0));
+    let icon_r = Rect::from_center_size(icon_r.center(), icon_r.size() * (1.0 - 0.04 * press));
+    rustudio_engine::ti::paint(ui.painter(), icon_r, icon, col);
+    focus_ring(ui, &resp);
     resp
 }
 
@@ -92,6 +121,7 @@ impl Editor {
     /// Under the menus: run type, Play / Pause / Stop, the ribbon tabs in
     /// the middle, the account at the right (Studio's layout).
     pub fn studio_top_row(&mut self, ui: &mut egui::Ui) {
+        ui.ctx().data_mut(|data| data.insert_temp(egui::Id::new("luavexa_reduce_motion"), self.start.reduced_motion));
         let mode = self.game.play.as_ref().map(|p| p.mode);
         let full = ui.max_rect();
         ui.horizontal(|ui| {
@@ -144,6 +174,7 @@ impl Editor {
                 let r = Rect::from_min_size(egui::pos2(x0 + i as f32 * tab_w, y), egui::vec2(tab_w - 4.0, 24.0));
                 let resp = ui.interact(r, egui::Id::new(("ribbon_tab", i)), Sense::click());
                 let active = self.ui.tab == t;
+                resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, true, active, t.label()));
                 let bg = if active {
                     theme::ACTIVE_TAB
                 } else if resp.hovered() {
@@ -155,11 +186,16 @@ impl Editor {
                 let col = if active { theme::TEXT } else { theme::TEXT.gamma_multiply(0.75) };
                 let font = egui::FontId::proportional(13.0);
                 ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, t.label(), font, col);
+                focus_ring(ui, &resp);
                 self.ui_rects.insert(tab_rect_key(t), r);
                 if resp.clicked() {
                     self.ui.tab = t;
                 }
             }
+            let selected = RibbonTab::ALL.iter().position(|tab| *tab == self.ui.tab).unwrap_or(0) as f32;
+            let rail_x = motion(ui.ctx(), ui.id().with("ribbon_selection"), selected, 0.18);
+            let rail = Rect::from_min_size(egui::pos2(x0 + rail_x * tab_w + 10.0, y + 22.0), egui::vec2(tab_w - 24.0, 2.0));
+            ui.painter().rect_filled(rail, 1.0, theme::SELECT);
             let plus = Rect::from_min_size(egui::pos2(x0 + 6.0 * tab_w + 26.0, y), egui::vec2(24.0, 24.0));
             let font = egui::FontId::proportional(15.0);
             ui.painter().text(plus.center(), egui::Align2::CENTER_CENTER, "+", font, theme::TEXT_DIM);
@@ -768,6 +804,34 @@ impl Editor {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reduced_motion_snaps_an_in_flight_selection_and_can_resume() {
+        let ctx = egui::Context::default();
+        let id = egui::Id::new("test_selection");
+        for (time, target, reduced, expected) in [
+            (0.0, 0.0, false, Some(0.0)),
+            (0.02, 5.0, false, None),
+            (0.04, 5.0, false, None),
+            (0.06, 2.0, true, Some(2.0)),
+            (0.08, 4.0, true, Some(4.0)),
+            (0.10, 1.0, false, None),
+            (0.50, 1.0, false, Some(1.0)),
+        ] {
+            let mut output = ctx.run_ui(egui::RawInput { time: Some(time), ..Default::default() }, |_| {
+                ctx.data_mut(|data| data.insert_temp(egui::Id::new("luavexa_reduce_motion"), reduced));
+                let value = super::motion(&ctx, id, target, 0.18);
+                assert!((0.0..=5.0).contains(&value));
+                if let Some(expected) = expected {
+                    assert_eq!(value, expected);
+                }
+                if time == 0.04 {
+                    assert!(value > 0.0 && value < 5.0);
+                }
+            });
+            output.textures_delta.clear();
+        }
+    }
+
     /// Every icon the top row and the ribbon name exists in the bundled set.
     #[test]
     fn icons_exist() {
